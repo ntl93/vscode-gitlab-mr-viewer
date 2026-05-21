@@ -1,0 +1,254 @@
+{
+  "name": "gitlab-mr-view",
+  "displayName": "GitLab MR View",
+  "description": "Standalone GitLab merge request viewer with inline diff comments.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "gitlab",
+    "merge request",
+    "review"
+  ],
+  "main": "./dist/src/extension.js",
+  "activationEvents": [
+    "onView:gitlabMrView.mergeRequests",
+    "onCommand:gitlabMrView.configureConnection",
+    "onCommand:gitlabMrView.refresh"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitlabMrView.configureConnection",
+        "title": "Configure Connection",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.refresh",
+        "title": "Refresh",
+        "category": "GitLab MR View",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "gitlabMrView.openOverview",
+        "title": "Open Overview",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.showUnsupportedImageDiff",
+        "title": "Image Diffs Are Not Supported",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.createComment",
+        "title": "Add Comment Now",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.resolveThread",
+        "title": "Resolve Thread",
+        "category": "GitLab MR View",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "gitlabMrView.unresolveThread",
+        "title": "Unresolve Thread",
+        "category": "GitLab MR View",
+        "icon": "$(pass-filled)"
+      },
+      {
+        "command": "gitlabMrView.deleteComment",
+        "title": "Delete Comment",
+        "category": "GitLab MR View",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "gitlabMrView.editComment",
+        "title": "Edit Comment",
+        "category": "GitLab MR View",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "gitlabMrView.cancelEditComment",
+        "title": "Cancel Edit",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.submitEditComment",
+        "title": "Save Comment",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.cancelFailedComment",
+        "title": "Cancel Failed Comment",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.retryFailedComment",
+        "title": "Retry Failed Comment",
+        "category": "GitLab MR View"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gitlabMrView",
+          "title": "GitLab MR View",
+          "icon": "media/gitlab.svg"
+        }
+      ]
+    },
+    "views": {
+      "gitlabMrView": [
+        {
+          "id": "gitlabMrView.mergeRequests",
+          "name": "Merge Requests"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "gitlabMrView.refresh",
+          "when": "view == gitlabMrView.mergeRequests",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "gitlabMrView.createComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.resolveThread",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.unresolveThread",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.deleteComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.editComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.cancelEditComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.submitEditComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.cancelFailedComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.retryFailedComment",
+          "when": "false"
+        }
+      ],
+      "comments/comment/title": [
+        {
+          "command": "gitlabMrView.editComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /canAdmin/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.deleteComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /canAdmin/",
+          "group": "navigation"
+        }
+      ],
+      "comments/comment/context": [
+        {
+          "command": "gitlabMrView.submitEditComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /synced-comment/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.cancelEditComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /synced-comment/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.retryFailedComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /failed-comment/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.cancelFailedComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /failed-comment/",
+          "group": "navigation"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "gitlabMrView.resolveThread",
+          "when": "commentController =~ /^gitlab-mr-view-/ && commentThread == unresolved",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.unresolveThread",
+          "when": "commentController =~ /^gitlab-mr-view-/ && commentThread == resolved",
+          "group": "navigation"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "gitlabMrView.createComment",
+          "when": "commentController =~ /^gitlab-mr-view-/",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "GitLab MR View",
+      "properties": {
+        "gitlabMrView.instanceUrl": {
+          "type": "string",
+          "default": "",
+          "description": "GitLab instance URL."
+        },
+        "gitlabMrView.projectPath": {
+          "type": "string",
+          "default": "",
+          "description": "GitLab namespace/project path."
+        },
+        "gitlabMrView.repositoryRoot": {
+          "type": "string",
+          "default": "",
+          "description": "Optional local repository root."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "test": "jest",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "markdown-it": "^14.1.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^20.16.11",
+    "@types/vscode": "^1.85.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.6.3"
+  }
+}

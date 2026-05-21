@@ -1,0 +1,4 @@
+dist/
+reference-src/
+node_modules/
+*.vsix

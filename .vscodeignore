@@ -1,0 +1,6 @@
+src/**
+test/**
+tsconfig.json
+jest.config.js
+reference-src/**
+gitlab-mr-view-ext-impl-plan.md

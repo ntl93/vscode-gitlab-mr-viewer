@@ -1,0 +1,374 @@
+body {
+  font-family: var(--vscode-font-family);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.page-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+figure {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-bottom: 10px;
+}
+
+h2 {
+  font-size: 1rem;
+  margin-bottom: 0;
+}
+
+h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0;
+}
+
+a {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+}
+
+.hero-panel,
+.summary-card,
+.stack-card,
+.comment-item {
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 14px;
+  background: var(--vscode-sideBar-background);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--vscode-editor-background) 78%, transparent);
+}
+
+.hero-panel {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  margin-bottom: 20px;
+  align-items: flex-start;
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero-kicker-row,
+.section-heading-row,
+.event-header,
+.hero-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hero-kicker-row {
+  margin-bottom: 12px;
+}
+
+.hero-meta {
+  color: var(--vscode-descriptionForeground);
+}
+
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--vscode-button-border);
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  white-space: nowrap;
+}
+
+.state-badge,
+.count-pill,
+.branch-pill,
+.label-chip,
+.event-label-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.state-badge {
+  padding: 7px 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+  background: var(--vscode-testing-iconPassed);
+  color: var(--vscode-editor-background);
+}
+
+.state-opened {
+  background: var(--vscode-testing-iconPassed);
+}
+
+.state-closed,
+.state-merged {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+
+.kicker-text {
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.detail-grid,
+.person-list {
+  display: grid;
+  gap: 16px;
+}
+
+.detail-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  align-items: start;
+}
+
+.detail-stack,
+.side-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.summary-card,
+.stack-card {
+  padding: 18px;
+}
+
+.section-heading-row {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.count-pill {
+  padding: 5px 8px;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+}
+
+.metric-label,
+.muted,
+.person-handle,
+.empty-state {
+  color: var(--vscode-descriptionForeground);
+}
+
+.label-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.label-chip,
+.event-label-pill {
+  padding: 7px 10px;
+  border: 1px solid var(--vscode-panel-border);
+}
+
+.label-chip {
+  background: var(--vscode-textCodeBlock-background);
+}
+
+.person-list {
+  grid-template-columns: 1fr;
+}
+
+.person-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-editor-background);
+}
+
+.person-chip-lead {
+  padding: 12px 14px;
+}
+
+.person-name {
+  font-weight: 600;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-textCodeBlock-background);
+}
+
+.avatar-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.72rem;
+}
+
+.avatar-md {
+  width: 36px;
+  height: 36px;
+  font-size: 0.85rem;
+}
+
+.avatar-lg {
+  width: 48px;
+  height: 48px;
+  font-size: 1rem;
+}
+
+.avatar-fallback {
+  font-weight: 700;
+}
+
+.comment-list,
+.timeline-list {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+
+.comment-item {
+  padding: 16px 18px;
+  box-shadow: none;
+}
+
+.comment-author-row,
+.timeline-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.comment-header {
+  margin-bottom: 10px;
+}
+
+.timeline-rail {
+  position: relative;
+  padding-top: 2px;
+}
+
+.timeline-rail::after {
+  content: '';
+  position: absolute;
+  top: 36px;
+  bottom: -14px;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--vscode-panel-border);
+}
+
+.timeline-row:last-child .timeline-rail::after {
+  display: none;
+}
+
+.timeline-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-textCodeBlock-background);
+  color: var(--vscode-descriptionForeground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.timeline-row-content {
+  flex: 1;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.event-header {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.timeline-row:last-child .timeline-row-content {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.system-note-row {
+  margin-bottom: 0;
+}
+
+.timeline-section {
+  padding-top: 4px;
+}
+
+code,
+pre {
+  font-family: var(--vscode-editor-font-family);
+}
+
+.markdown-body> :last-child {
+  margin-bottom: 0;
+}
+
+pre {
+  white-space: pre-wrap;
+  background: var(--vscode-textCodeBlock-background);
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+blockquote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--vscode-textBlockQuote-border);
+}
+
+.empty-panel {
+  border: 1px dashed var(--vscode-panel-border);
+  border-radius: 12px;
+  padding: 18px;
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-editor-background);
+}
+
+@media (max-width: 900px) {
+
+  .hero-panel,
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-panel {
+    flex-direction: column;
+  }
+}
