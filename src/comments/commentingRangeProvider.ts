@@ -1,14 +1,14 @@
 import * as vscode from 'vscode';
 import { MergeRequestVersion } from '../gitlab/types';
 import { REVIEW_URI_SCHEME, fromReviewUri } from '../review/reviewUri';
-import { getAddedLinesForFile } from './diffLineCount';
+import { getCommentableLinesForNewFile } from './diffLineCount';
 
 export class CommentingRangeProvider implements vscode.CommentingRangeProvider {
   constructor(
     private readonly mrId: number,
     private readonly projectId: number,
     private readonly mrVersion: MergeRequestVersion,
-  ) {}
+  ) { }
 
   provideCommentingRanges(document: vscode.TextDocument): vscode.Range[] {
     if (document.uri.scheme !== REVIEW_URI_SCHEME) {
@@ -30,7 +30,7 @@ export class CommentingRangeProvider implements vscode.CommentingRangeProvider {
       return [new vscode.Range(new vscode.Position(0, 0), new vscode.Position(endLine, 0))];
     }
 
-    return getAddedLinesForFile(this.mrVersion, params.path).map(line => {
+    return getCommentableLinesForNewFile(this.mrVersion, params.path).map(line => {
       const point = new vscode.Position(line - 1, 0);
       return new vscode.Range(point, point);
     });

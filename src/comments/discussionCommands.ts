@@ -3,7 +3,8 @@ import { MergeRequestService } from '../gitlab/mergeRequestService';
 import { GitLabComment, FAILED_COMMENT_CONTEXT } from './gitlabComment';
 import { GitLabCommentThread } from './gitlabCommentThread';
 import { fromReviewUri } from '../review/reviewUri';
-import { getNewLineForOldUnchangedLine } from './diffLineCount';
+import { getNewLineForOldUnchangedLine, getOldLineForNewUnchangedLine } from './diffLineCount';
+import { log } from '../log';
 
 export interface CommentWithThread extends vscode.Comment {
   thread: vscode.CommentThread;
@@ -49,9 +50,11 @@ const addFailedCommentToThread = (text: string, thread: vscode.CommentThread): v
 const createNewComment = async (text: string, thread: vscode.CommentThread): Promise<GitLabCommentThread> => {
   const { service } = getDeps();
   const { path, commit, mrId } = fromReviewUri(thread.uri);
+  log.info('createNewComment: uri=%s, path=%s, commit=%s, mrId=%d', thread.uri.toString(), path, commit, mrId);
   const mrVersion = service.getCachedMrVersion(mrId);
   const mr = service.getCachedMergeRequest(mrId);
   if (!path || !commit || !mrVersion || !mr) {
+    log.error('createNewComment: missing data - path=%s, commit=%s, mrVersion=%s, mr=%s', path, commit, !!mrVersion, !!mr);
     throw new Error('The merge request diff is no longer cached. Refresh the sidebar and try again.');
   }
 
@@ -74,14 +77,16 @@ const createNewComment = async (text: string, thread: vscode.CommentThread): Pro
     },
     ...(isOldSide
       ? {
-          oldLine: getLineNumber(thread),
-          newLine: getNewLineForOldUnchangedLine(mrVersion, path, getLineNumber(thread)),
-        }
+        oldLine: getLineNumber(thread),
+        newLine: getNewLineForOldUnchangedLine(mrVersion, path, getLineNumber(thread)),
+      }
       : {
-          newLine: getLineNumber(thread),
-        }),
+        newLine: getLineNumber(thread),
+        oldLine: getOldLineForNewUnchangedLine(mrVersion, path, getLineNumber(thread)),
+      }),
   };
 
+  log.info('createNewComment: position=%s', JSON.stringify(position));
   const discussion = await service.createDiffNote(mrId, text, position);
   return new GitLabCommentThread(thread, discussion, service, mr);
 };
@@ -124,12 +129,14 @@ export async function retryFailedComment(comment: CommentWithThread): Promise<vo
 }
 
 export async function createComment(args: { text: string; thread: vscode.CommentThread }): Promise<void> {
+  log.info('createComment called: text=%s, threadUri=%s, range=%s', args.text, args.thread.uri.toString(), args.thread.range?.start.line);
   const firstComment = args.thread.comments[0];
   if (!firstComment || firstComment.contextValue?.includes(FAILED_COMMENT_CONTEXT)) {
     try {
       await createNewComment(args.text, args.thread);
       return;
     } catch (error) {
+      log.error('createComment failed: %s', error instanceof Error ? error.message : String(error));
       addFailedCommentToThread(args.text, args.thread);
       throw error;
     }

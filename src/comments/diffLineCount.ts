@@ -67,6 +67,28 @@ export function getAddedLinesForFile(mrVersion: MergeRequestVersion, newPath: st
     .map(line => line.newLine);
 }
 
+export function getCommentableLinesForNewFile(mrVersion: MergeRequestVersion, newPath: string): number[] {
+  const diff = findDiff(mrVersion, file => file.new_path === newPath);
+  if (!diff) return [];
+  return parseHunks(diff.diff)
+    .filter((line): line is AddedLine | UnchangedLine => line.type === 'ADDED' || line.type === 'UNCHANGED')
+    .map(line => line.newLine);
+}
+
+export function getOldLineForNewUnchangedLine(
+  mrVersion: MergeRequestVersion,
+  newPath: string,
+  newLine: number,
+): number | undefined {
+  const diff = findDiff(mrVersion, file => file.new_path === newPath);
+  if (!diff) return undefined;
+  const hunks = parseHunks(diff.diff);
+  const unchanged = hunks.find(
+    (line): line is UnchangedLine => line.type === 'UNCHANGED' && line.newLine === newLine,
+  );
+  return unchanged?.oldLine;
+}
+
 export function getNewLineForOldUnchangedLine(
   mrVersion: MergeRequestVersion,
   oldPath: string,

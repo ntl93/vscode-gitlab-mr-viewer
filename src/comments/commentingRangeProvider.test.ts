@@ -41,7 +41,7 @@ describe('CommentingRangeProvider', () => {
     expect(ranges[0].end.line).toBe(1);
   });
 
-  it('returns_only_added_lines_for_new_side_document', () => {
+  it('returns_added_and_unchanged_lines_for_new_side_document', () => {
     const provider = new CommentingRangeProvider(2, 1, mrVersion as any);
     const ranges = provider.provideCommentingRanges(
       documentFor(
@@ -49,8 +49,10 @@ describe('CommentingRangeProvider', () => {
         ['line1', 'line2', 'line3'],
       ),
     );
-    expect(ranges).toHaveLength(1);
-    expect(ranges[0].start.line).toBe(1);
+    expect(ranges).toHaveLength(3);
+    expect(ranges[0].start.line).toBe(0);
+    expect(ranges[1].start.line).toBe(1);
+    expect(ranges[2].start.line).toBe(2);
   });
 
   it('returns_empty_for_non_review_uri_scheme', () => {

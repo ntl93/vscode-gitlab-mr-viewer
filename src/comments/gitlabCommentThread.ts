@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { MergeRequestService } from '../gitlab/mergeRequestService';
 import { MergeRequestSummary, TextDiffDiscussion } from '../gitlab/types';
 import { GitLabComment } from './gitlabComment';
+import { log } from '../log';
 
 const firstNoteFrom = (discussion: TextDiffDiscussion) => {
   const note = discussion.notes[0];
@@ -63,6 +64,7 @@ export class GitLabCommentThread {
   }
 
   async reply(text: string): Promise<void> {
+    log.info('reply: mrId=%d, discussionReplyId=%s, sha=%s', this.mr.id, this.discussion.replyId, this.mr.sha);
     const note = await this.service.createNote(this.mr.id, text, this.discussion.replyId, this.mr.sha);
     this.vsThread.comments = [...this.vsThread.comments, GitLabComment.fromGqlNote(note, this)];
     this.discussion = {

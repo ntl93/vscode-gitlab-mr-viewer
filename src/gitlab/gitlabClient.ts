@@ -1,5 +1,6 @@
 import { ConnectionStore } from '../auth/connectionStore';
 import { getExtensionSettings } from '../config/settings';
+import { log } from '../log';
 import {
   DiffPositionInput,
   GitLabProject,
@@ -113,6 +114,40 @@ const graphqlDiscussionFields = `
   }
 `;
 
+const legacyCreateNoteMutation = `
+  mutation CreateNote($issuableId: NoteableID!, $body: String!, $replyId: DiscussionID) {
+    createNote(input: { noteableId: $issuableId, body: $body, discussionId: $replyId }) {
+      errors
+      note {
+        ${graphqlNoteFields}
+      }
+    }
+  }
+`;
+
+const createNoteMutation = `
+  mutation CreateNote(
+    $issuableId: NoteableID!
+    $body: String!
+    $replyId: DiscussionID
+    $mergeRequestDiffHeadSha: String
+  ) {
+    createNote(
+      input: {
+        noteableId: $issuableId
+        body: $body
+        discussionId: $replyId
+        mergeRequestDiffHeadSha: $mergeRequestDiffHeadSha
+      }
+    ) {
+      errors
+      note {
+        ${graphqlNoteFields}
+      }
+    }
+  }
+`;
+
 const mapDiscussionNote = (instanceUrl: string, note: DiscussionNode['notes']['nodes'][number]): TextDiffNote | undefined => {
   if (!note.position || note.position.positionType !== 'text') {
     return undefined;
@@ -154,6 +189,13 @@ const mapDiscussion = (instanceUrl: string, discussion: DiscussionNode): TextDif
   };
 };
 
+const isUnsupportedMergeRequestDiffHeadShaError = (error: unknown): boolean => {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  return error.message.includes('mergeRequestDiffHeadSha');
+};
+
 export class GitLabClient {
   constructor(private readonly connectionStore: ConnectionStore) { }
 
@@ -175,9 +217,9 @@ export class GitLabClient {
     }
 
     const body = await response.text().catch(() => '');
-    throw new Error(
-      `GitLab request failed for ${path} with status ${response.status}${body ? `: ${body}` : ''}`,
-    );
+    const msg = `GitLab request failed for ${path} with status ${response.status}${body ? `: ${body}` : ''}`;
+    log.error(msg);
+    throw new Error(msg);
   }
 
   private async buildRestUrl(path: string): Promise<string> {
@@ -189,6 +231,7 @@ export class GitLabClient {
   async requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
     const { token } = await this.getAuthState();
     const url = await this.buildRestUrl(path);
+    log.info('REST request: %s %s', init.method || 'GET', url);
     const response = await fetch(url, {
       ...init,
       headers: {
@@ -220,6 +263,7 @@ export class GitLabClient {
   async graphqlRequest<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
     const { instanceUrl, token } = await this.getAuthState();
     const endpoint = new URL('./api/graphql', ensureTrailingSlash(instanceUrl)).toString();
+    log.info('GraphQL request to %s, variables: %s', endpoint, JSON.stringify(variables));
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -232,7 +276,9 @@ export class GitLabClient {
     await this.handleResponse(response, '/api/graphql');
     const payload = (await response.json()) as GraphqlResponse<T>;
     if (payload.errors?.length) {
-      throw new Error(payload.errors.map(error => error.message).join(', '));
+      const message = payload.errors.map(error => error.message).join(', ');
+      log.error('GraphQL request failed: %s', message);
+      throw new Error(message);
     }
     if (!payload.data) {
       throw new Error('GitLab GraphQL response did not include data.');
@@ -393,50 +439,64 @@ export class GitLabClient {
     mergeRequestDiffHeadSha?: string,
   ): Promise<TextDiffNote> {
     const { instanceUrl } = await this.getAuthState();
-    const mutation = `
-      mutation CreateNote(
-        $issuableId: NoteableID!
-        $body: String!
-        $replyId: DiscussionID
-        $mergeRequestDiffHeadSha: String
-      ) {
-        createNote(
-          input: {
-            noteableId: $issuableId
-            body: $body
-            discussionId: $replyId
-            mergeRequestDiffHeadSha: $mergeRequestDiffHeadSha
-          }
-        ) {
-          errors
-          note {
-            ${graphqlNoteFields}
-          }
-        }
-      }
-    `;
+    const runCreateNote = async (includeHeadSha: boolean) =>
+      this.graphqlRequest<{
+        createNote: { errors: string[]; note?: DiscussionNode['notes']['nodes'][number] };
+      }>(includeHeadSha ? createNoteMutation : legacyCreateNoteMutation, {
+        issuableId: mrGqlId,
+        body,
+        replyId,
+        mergeRequestDiffHeadSha: includeHeadSha ? mergeRequestDiffHeadSha : undefined,
+      });
 
-    const result = await this.graphqlRequest<{
-      createNote: { errors: string[]; note?: DiscussionNode['notes']['nodes'][number] };
-    }>(mutation, {
-      issuableId: mrGqlId,
-      body,
-      replyId,
-      mergeRequestDiffHeadSha,
-    });
+    let result;
+    try {
+      result = await runCreateNote(Boolean(mergeRequestDiffHeadSha));
+    } catch (error) {
+      if (!mergeRequestDiffHeadSha || !isUnsupportedMergeRequestDiffHeadShaError(error)) {
+        throw error;
+      }
+      log.warn('Retrying createNote without mergeRequestDiffHeadSha for server compatibility.');
+      result = await runCreateNote(false);
+    }
 
     if (result.createNote.errors.length) {
       throw new Error(result.createNote.errors.join(', '));
     }
 
-    const mapped = result.createNote.note
-      ? mapDiscussionNote(instanceUrl, result.createNote.note)
-      : undefined;
-    if (!mapped) {
+    const rawNote = result.createNote.note;
+    if (!rawNote) {
       throw new Error('GitLab did not return the created note.');
     }
 
-    return mapped;
+    const mapped = mapDiscussionNote(instanceUrl, rawNote);
+    if (mapped) {
+      return mapped;
+    }
+
+    // Reply notes may not have a position — build a minimal TextDiffNote
+    return {
+      id: rawNote.id,
+      createdAt: rawNote.createdAt,
+      body: rawNote.body,
+      bodyHtml: rawNote.bodyHtml,
+      url: toAbsoluteUrl(instanceUrl, rawNote.url) ?? rawNote.url,
+      author: {
+        name: rawNote.author.name,
+        username: rawNote.author.username,
+        avatarUrl: toAbsoluteUrl(instanceUrl, rawNote.author.avatarUrl) ?? null,
+        webUrl: toAbsoluteUrl(instanceUrl, rawNote.author.webUrl),
+      },
+      userPermissions: rawNote.userPermissions,
+      position: rawNote.position ?? {
+        positionType: 'text',
+        oldLine: null,
+        newLine: null,
+        oldPath: '',
+        newPath: '',
+        diffRefs: { baseSha: '', headSha: '', startSha: '' },
+      },
+    };
   }
 
   async deleteNote(noteGqlId: string): Promise<void> {

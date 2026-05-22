@@ -208,7 +208,7 @@
         {
           "command": "gitlabMrView.createComment",
           "when": "commentController =~ /^gitlab-mr-view-/",
-          "group": "navigation"
+          "group": "inline"
         }
       ]
     },

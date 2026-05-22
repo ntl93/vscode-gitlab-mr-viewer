@@ -52,18 +52,18 @@ class Position {
   constructor(
     public readonly line: number,
     public readonly character: number,
-  ) {}
+  ) { }
 }
 
 class Range {
   constructor(
     public readonly start: Position,
     public readonly end: Position,
-  ) {}
+  ) { }
 }
 
 class ThemeIcon {
-  constructor(public readonly id: string) {}
+  constructor(public readonly id: string) { }
 
   static readonly Folder = new ThemeIcon('folder');
 }
@@ -71,7 +71,7 @@ class ThemeIcon {
 class MarkdownString {
   isTrusted = false;
 
-  constructor(public readonly value: string) {}
+  constructor(public readonly value: string) { }
 }
 
 class EventEmitter<T> {
@@ -79,7 +79,7 @@ class EventEmitter<T> {
 
   readonly event = (listener: (value: T) => void): Disposable => {
     this.listeners.push(listener);
-    return { dispose: () => {} };
+    return { dispose: () => { } };
   };
 
   fire(data: T): void {
@@ -129,7 +129,7 @@ class CommentController {
 
   disposed = false;
 
-  constructor(public readonly id: string, public readonly label: string) {}
+  constructor(public readonly id: string, public readonly label: string) { }
 
   createCommentThread(uri: Uri, range: Range, comments: unknown[]): CommentThread {
     const thread = new CommentThread(uri, range, comments);
@@ -159,6 +159,18 @@ const windowApi = {
   showInputBox: jest.fn(),
   showWarningMessage: jest.fn(),
   showInformationMessage: jest.fn(),
+  createOutputChannel: jest.fn((_name: string, _options?: unknown) => ({
+    info: jest.fn(),
+    debug: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    append: jest.fn(),
+    appendLine: jest.fn(),
+    clear: jest.fn(),
+    show: jest.fn(),
+    hide: jest.fn(),
+    dispose: jest.fn(),
+  })),
   createWebviewPanel: jest.fn((_viewType, title) => ({
     title,
     webview: {

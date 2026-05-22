@@ -20,6 +20,12 @@ It intentionally supports a smaller surface area than the official GitLab Workfl
 
 It does not try to be a general GitLab client. Issues, pipelines, account switching, OAuth, checkout flows, and image diff review are out of scope.
 
+**GitLab Compatibility**
+
+This extension is verified against a self-hosted GitLab Enterprise Edition `13.9.5-ee` instance.
+
+When changing merge request discussion or note behavior, keep compatibility with older/self-hosted GitLab GraphQL schemas in mind. Newer fields may need an explicit fallback path instead of being sent unconditionally.
+
 **Reference Source**
 
 The `reference-src/` directory contains the official GitLab extension source used as a behavior reference during implementation.

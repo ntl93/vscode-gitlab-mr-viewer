@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { ConnectionStore, configureConnection } from './auth/connectionStore';
 import { CommentControllerProvider } from './comments/commentControllerProvider';
+import { log } from './log';
 import {
   cancelEdit,
   cancelFailedComment,
@@ -33,6 +34,7 @@ export type ExtensionDependencies = {
 };
 
 export function activate(context: vscode.ExtensionContext): void {
+  log.info('GitLab MR View extension activating');
   const connectionStore = new ConnectionStore(context);
   const gitlabClient = new GitLabClient(connectionStore);
   const workspaceContext = new WorkspaceContext(gitlabClient);
