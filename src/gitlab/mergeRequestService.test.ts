@@ -31,6 +31,23 @@ describe('MergeRequestService', () => {
     });
   });
 
+  it('passes through all-state queries for tree groups', async () => {
+    const gitlabClient = {
+      listMergeRequests: jest.fn().mockResolvedValue([]),
+    } as any;
+    const service = new MergeRequestService(gitlabClient, workspaceContext);
+
+    await service.listGroupMergeRequests({
+      label: 'All merge requests',
+      query: { scope: 'all', state: 'all' },
+    });
+
+    expect(gitlabClient.listMergeRequests).toHaveBeenCalledWith(99, {
+      scope: 'all',
+      state: 'all',
+    });
+  });
+
   it('merges_notes_and_label_events_in_ascending_order', async () => {
     const gitlabClient = {
       getMergeRequest: jest.fn().mockResolvedValue({ id: 1, iid: 2, project_id: 99, title: 'MR', state: 'opened', web_url: '', source_branch: 'a', target_branch: 'b', author: { name: 'A', username: 'a' }, labels: [], created_at: '', updated_at: '' }),

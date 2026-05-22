@@ -9,6 +9,13 @@ export function buildReviewerQuery(username: string): Record<string, string> {
 
 export const DEFAULT_QUERY_GROUPS: MergeRequestQueryDefinition[] = [
   {
+    label: 'All merge requests',
+    query: {
+      scope: 'all',
+      state: 'all',
+    },
+  },
+  {
     label: 'Assigned to me',
     query: {
       scope: 'assigned_to_me',

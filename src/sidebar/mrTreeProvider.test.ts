@@ -26,8 +26,17 @@ describe('MrTreeProvider', () => {
     );
 
     const items = await provider.getChildren();
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     expect(items[0]).toBeInstanceOf(MrQueryGroupItem);
+    expect(items[4]).toMatchObject({
+      label: 'All merge requests',
+      group: {
+        query: {
+          scope: 'all',
+          state: 'all',
+        },
+      },
+    });
   });
 
   it('shows_setup_item_when_project_auto_detection_fails', async () => {
