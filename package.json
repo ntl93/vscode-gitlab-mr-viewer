@@ -116,7 +116,7 @@
         {
           "id": "gitlabMrView",
           "title": "GitLab MR View",
-          "icon": "media/gitlab.svg"
+          "icon": "media/gitlab-logo.png"
         }
       ]
     },

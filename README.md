@@ -65,7 +65,7 @@ VS Code still does not let the extension write text back into the native reply b
 |  |- launch.json
 |  `- tasks.json
 |- media/
-|  |- gitlab.svg
+|  |- gitlab-logo.png
 |  `- overview.css
 |- src/
 |  |- auth/
