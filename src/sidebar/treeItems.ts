@@ -15,6 +15,7 @@ import {
 import { toReviewUri } from '../review/reviewUri';
 import { log } from '../log';
 import { inspectGitLabReferences } from '../comments/renderGitLabReferences';
+import { buildChangedFileResourceUri } from './fileDecorationProviders';
 
 const IMAGE_EXTENSIONS = new Set([
   '.jpg',
@@ -297,10 +298,12 @@ export class ChangedFileItem extends vscode.TreeItem {
     repositoryRoot: string,
     hasComments: boolean,
   ) {
-    super(path.posix.basename(file.new_path || file.old_path), vscode.TreeItemCollapsibleState.None);
-    this.description = path.posix.dirname(file.new_path || file.old_path).replace(/^\.$/, '');
+    const filePath = file.new_path || file.old_path;
+
+    super(path.posix.basename(filePath), vscode.TreeItemCollapsibleState.None);
+    this.description = path.posix.dirname(filePath).replace(/^\.$/, '');
     this.contextValue = 'gitlab-mr-view.changed-file';
-    this.iconPath = hasComments ? new vscode.ThemeIcon('comment-discussion') : new vscode.ThemeIcon('file');
+    this.resourceUri = buildChangedFileResourceUri(filePath, file, hasComments);
 
     const uris = buildReviewUris(mr, version, file, repositoryRoot);
     this.baseFileUri = uris.base;
@@ -320,7 +323,7 @@ export class ChangedFileItem extends vscode.TreeItem {
       arguments: [
         this.baseFileUri,
         this.headFileUri,
-        `${path.posix.basename(file.new_path || file.old_path)} (!${mr.iid})`,
+        `${path.posix.basename(filePath)} (!${mr.iid})`,
       ],
     };
   }

@@ -22,6 +22,7 @@ import { MergeRequestService } from './gitlab/mergeRequestService';
 import { REVIEW_URI_SCHEME } from './review/reviewUri';
 import { ReviewContentProvider } from './review/reviewContentProvider';
 import { MrTreeProvider } from './sidebar/mrTreeProvider';
+import { changeTypeDecorationProvider, hasCommentsDecorationProvider } from './sidebar/fileDecorationProviders';
 import { MergeRequestSummary } from './gitlab/types';
 import { MrOverviewPanel } from './webview/mrOverviewPanel';
 
@@ -113,6 +114,8 @@ export function registerProviders(
 ): void {
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider('gitlabMrView.mergeRequests', deps.mrTreeProvider),
+    vscode.window.registerFileDecorationProvider(hasCommentsDecorationProvider),
+    vscode.window.registerFileDecorationProvider(changeTypeDecorationProvider),
     vscode.workspace.registerTextDocumentContentProvider(
       REVIEW_URI_SCHEME,
       deps.reviewContentProvider,

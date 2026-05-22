@@ -68,6 +68,10 @@ class ThemeIcon {
   static readonly Folder = new ThemeIcon('folder');
 }
 
+class ThemeColor {
+  constructor(public readonly id: string) { }
+}
+
 class MarkdownString {
   isTrusted = false;
 
@@ -183,6 +187,7 @@ const windowApi = {
     onDidDispose: jest.fn(),
   })),
   registerTreeDataProvider: jest.fn((_id, provider) => ({ dispose: jest.fn(), provider })),
+  registerFileDecorationProvider: jest.fn(provider => ({ dispose: jest.fn(), provider })),
 };
 
 const workspaceApi = {
@@ -229,6 +234,7 @@ export {
   Position,
   Range,
   ThemeIcon,
+  ThemeColor,
   TreeItem,
   Uri,
   commandsApi as commands,
