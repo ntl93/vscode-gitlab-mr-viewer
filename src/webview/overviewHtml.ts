@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import MarkdownIt from 'markdown-it';
 import { OverviewPayload } from '../gitlab/mergeRequestService';
 import { OverviewTimelineEvent } from '../gitlab/types';
+import { renderGitLabReferencesHtml } from '../comments/renderGitLabReferences';
 
 const markdown = new MarkdownIt({ html: true, linkify: true });
 
@@ -132,7 +133,7 @@ const renderLabelEventPill = (name: string, color: string): string => {
 };
 
 export function renderMarkdown(input: string, baseUrl?: string): string {
-  let html = markdown.render(input || '');
+  let html = markdown.render(renderGitLabReferencesHtml(input || ''));
   if (baseUrl) {
     html = resolveRelativeLinks(html, baseUrl);
   }

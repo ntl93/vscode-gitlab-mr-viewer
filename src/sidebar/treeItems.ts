@@ -13,6 +13,8 @@ import {
   TextDiffDiscussion,
 } from '../gitlab/types';
 import { toReviewUri } from '../review/reviewUri';
+import { log } from '../log';
+import { inspectGitLabReferences } from '../comments/renderGitLabReferences';
 
 const IMAGE_EXTENSIONS = new Set([
   '.jpg',
@@ -58,17 +60,17 @@ const buildReviewUris = (
     base: file.new_file
       ? empty
       : toReviewUri({
-          ...common,
-          path: file.old_path,
-          commit: version.base_commit_sha,
-        }),
+        ...common,
+        path: file.old_path,
+        commit: version.base_commit_sha,
+      }),
     head: file.deleted_file
       ? empty
       : toReviewUri({
-          ...common,
-          path: file.new_path,
-          commit: version.head_commit_sha,
-        }),
+        ...common,
+        path: file.new_path,
+        commit: version.head_commit_sha,
+      }),
   };
 };
 
@@ -198,6 +200,28 @@ export class MergeRequestItem extends vscode.TreeItem {
       `${this.mr.project_id}-${this.mr.id}`,
       this.mr.title,
       canComment ? new CommentingRangeProvider(this.mr.id, this.mr.project_id, version) : undefined,
+    );
+
+    const noteCount = discussions.reduce((count, discussion) => count + discussion.notes.length, 0);
+    const referenceSummary = discussions.reduce(
+      (summary, discussion) => {
+        discussion.notes.forEach(note => {
+          const references = inspectGitLabReferences(note.body);
+          summary.mentions += references.mentions.length;
+          summary.labels += references.labels.length;
+        });
+        return summary;
+      },
+      { mentions: 0, labels: 0 },
+    );
+    log.info(
+      'Initializing inline comments for MR !%d: discussions=%d, notes=%d, canComment=%s, mentions=%d, labels=%d',
+      this.mr.iid,
+      discussions.length,
+      noteCount,
+      canComment,
+      referenceSummary.mentions,
+      referenceSummary.labels,
     );
 
     discussions.forEach(discussion => {

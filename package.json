@@ -75,8 +75,24 @@
         "icon": "$(edit)"
       },
       {
+        "command": "gitlabMrView.insertDefectLabel",
+        "title": "Insert Defect Label",
+        "category": "GitLab MR View",
+        "icon": "$(tag)"
+      },
+      {
         "command": "gitlabMrView.cancelEditComment",
         "title": "Cancel Edit",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.cancelDraftComment",
+        "title": "Cancel",
+        "category": "GitLab MR View"
+      },
+      {
+        "command": "gitlabMrView.submitDraftComment",
+        "title": "Send Comment",
         "category": "GitLab MR View"
       },
       {
@@ -142,7 +158,19 @@
           "when": "false"
         },
         {
+          "command": "gitlabMrView.insertDefectLabel",
+          "when": "false"
+        },
+        {
           "command": "gitlabMrView.cancelEditComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.cancelDraftComment",
+          "when": "false"
+        },
+        {
+          "command": "gitlabMrView.submitDraftComment",
           "when": "false"
         },
         {
@@ -182,6 +210,26 @@
           "group": "navigation"
         },
         {
+          "command": "gitlabMrView.insertDefectLabel",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /synced-comment/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.insertDefectLabel",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /draft-comment/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.submitDraftComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /draft-comment/",
+          "group": "navigation"
+        },
+        {
+          "command": "gitlabMrView.cancelDraftComment",
+          "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /draft-comment/",
+          "group": "navigation"
+        },
+        {
           "command": "gitlabMrView.retryFailedComment",
           "when": "commentController =~ /^gitlab-mr-view-/ && comment =~ /failed-comment/",
           "group": "navigation"
@@ -209,6 +257,11 @@
           "command": "gitlabMrView.createComment",
           "when": "commentController =~ /^gitlab-mr-view-/",
           "group": "inline"
+        },
+        {
+          "command": "gitlabMrView.insertDefectLabel",
+          "when": "commentController =~ /^gitlab-mr-view-/",
+          "group": "inline"
         }
       ]
     },
@@ -229,6 +282,45 @@
           "type": "string",
           "default": "",
           "description": "Optional local repository root."
+        },
+        "gitlabMrView.defectLabels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "CD::Code Readability Problem",
+            "CD::Conformance Problem",
+            "CD::Data Error",
+            "CD::Error Handling Problem",
+            "CD::Inconsistent with D/R",
+            "CD::Interface Error",
+            "CD::Logic Error",
+            "CD::Memory Problem",
+            "CD::Performance Problem",
+            "CD::Re-usability Problem",
+            "Conclusion",
+            "DC::Incorrect Change Req Mnt",
+            "DC::Incorrect CM",
+            "DC::Lack of Knowledge",
+            "DC::Mis-communication",
+            "DC::Misunderstand specification",
+            "DC::Omission/Accidental",
+            "DC::Others",
+            "DD::Ambiguous",
+            "DD::Conformance Problem",
+            "DD::Data Error",
+            "DD::Diagram Notation Error",
+            "DD::Error Handling Problem",
+            "DD::Formatting Problem",
+            "DD::Incomplete",
+            "DD::Inconsistent",
+            "DD::Interface Error",
+            "DD::Logic Error",
+            "DD::Memory Problem",
+            "DD::Performance Problem"
+          ],
+          "description": "Label names offered by the inline defect-label picker for comment drafts."
         }
       }
     }

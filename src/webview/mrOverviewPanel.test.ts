@@ -79,4 +79,34 @@ describe('MrOverviewPanel', () => {
     expect(createdPanel.webview.html).toContain('No labels');
     expect(createdPanel.webview.html).toContain('No activity yet.');
   });
+
+  it('renders_gitlab_mentions_and_labels_in_markdown_sections', async () => {
+    const instance = new MrOverviewPanel(vscode.Uri.file('/ext'), {
+      getOverviewPayload: jest.fn().mockResolvedValue({
+        mr: {
+          ...payload.mr,
+          description: 'Pair with @alice on ~"ready soon"',
+        },
+        timeline: [
+          {
+            type: 'note' as const,
+            id: '1',
+            createdAt: '2024-01-03T12:00:00.000Z',
+            authorName: 'Alice',
+            authorAvatarUrl: 'https://example.com/alice.png',
+            body: 'Hello @bob and ~backend',
+            system: false,
+          },
+        ],
+      }),
+    } as any);
+
+    await instance.show(mr as any);
+
+    const createdPanel = jest.mocked(vscode.window.createWebviewPanel).mock.results[0].value;
+    expect(createdPanel.webview.html).toContain('<span class="gl-mention">@alice</span>');
+    expect(createdPanel.webview.html).toContain('<span class="gl-mention">@bob</span>');
+    expect(createdPanel.webview.html).toContain('<span class="gl-label">~ready soon</span>');
+    expect(createdPanel.webview.html).toContain('<span class="gl-label">~backend</span>');
+  });
 });

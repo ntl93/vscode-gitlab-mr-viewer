@@ -6,6 +6,39 @@ export type ExtensionSettings = {
   repositoryRoot?: string;
 };
 
+export const DEFAULT_DEFECT_LABELS = [
+  'CD::Code Readability Problem',
+  'CD::Conformance Problem',
+  'CD::Data Error',
+  'CD::Error Handling Problem',
+  'CD::Inconsistent with D/R',
+  'CD::Interface Error',
+  'CD::Logic Error',
+  'CD::Memory Problem',
+  'CD::Performance Problem',
+  'CD::Re-usability Problem',
+  'Conclusion',
+  'DC::Incorrect Change Req Mnt',
+  'DC::Incorrect CM',
+  'DC::Lack of Knowledge',
+  'DC::Mis-communication',
+  'DC::Misunderstand specification',
+  'DC::Omission/Accidental',
+  'DC::Others',
+  'DD::Ambiguous',
+  'DD::Conformance Problem',
+  'DD::Data Error',
+  'DD::Diagram Notation Error',
+  'DD::Error Handling Problem',
+  'DD::Formatting Problem',
+  'DD::Incomplete',
+  'DD::Inconsistent',
+  'DD::Interface Error',
+  'DD::Logic Error',
+  'DD::Memory Problem',
+  'DD::Performance Problem',
+];
+
 export type ConnectionSettingsInput = {
   instanceUrl: string;
   projectPath: string;
@@ -55,6 +88,13 @@ export function validateExtensionSettings(settings: ExtensionSettings): Validati
     isValid: errors.length === 0,
     errors,
   };
+}
+
+export function getDefectLabels(): string[] {
+  const config = vscode.workspace.getConfiguration(SECTION);
+  return (config.get<string[]>('defectLabels') ?? DEFAULT_DEFECT_LABELS)
+    .map(label => label.trim())
+    .filter(Boolean);
 }
 
 export async function updateExtensionSettings(input: ConnectionSettingsInput): Promise<void> {

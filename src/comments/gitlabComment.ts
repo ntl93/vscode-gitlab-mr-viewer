@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
+import { log } from '../log';
 import { TextDiffNote } from '../gitlab/types';
 import { GitLabCommentThread } from './gitlabCommentThread';
+import { inspectGitLabReferences, renderGitLabReferencesMarkdown } from './renderGitLabReferences';
 
 export const SYNCED_COMMENT_CONTEXT = 'synced-comment';
 export const FAILED_COMMENT_CONTEXT = 'failed-comment';
@@ -51,14 +53,28 @@ export class GitLabComment implements vscode.Comment {
   }
 
   get author(): vscode.CommentAuthorInformation {
+    const username = this.gqlNote.author.username?.trim();
     return {
-      name: this.gqlNote.author.name,
+      name: username ? `${this.gqlNote.author.name} (@${username})` : this.gqlNote.author.name,
       iconPath: this.gqlNote.author.avatarUrl ? vscode.Uri.parse(this.gqlNote.author.avatarUrl) : undefined,
     };
   }
 
   renderBody(): GitLabComment {
-    const body = new vscode.MarkdownString(renderSuggestions(this.gqlNote.body, this.gqlNote.url));
+    const rendered = renderSuggestions(this.gqlNote.body, this.gqlNote.url);
+    const references = inspectGitLabReferences(rendered);
+    if (references.mentions.length > 0 || references.labels.length > 0) {
+      log.info(
+        'Rendering note %s with GitLab references: mentions=%d [%s], labels=%d [%s]',
+        this.gqlNote.id,
+        references.mentions.length,
+        references.mentions.join(', '),
+        references.labels.length,
+        references.labels.join(', '),
+      );
+    }
+
+    const body = new vscode.MarkdownString(renderGitLabReferencesMarkdown(rendered));
     body.isTrusted = true;
     return this.copyWith({ body });
   }
@@ -82,6 +98,10 @@ export class GitLabComment implements vscode.Comment {
 
   withMode(mode: vscode.CommentMode): GitLabComment {
     return this.copyWith({ mode });
+  }
+
+  withBody(body: string | vscode.MarkdownString): GitLabComment {
+    return this.copyWith({ body });
   }
 
   private copyWith({ mode, body, note }: CommentOptions): GitLabComment {

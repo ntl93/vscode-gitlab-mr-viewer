@@ -157,6 +157,7 @@ const commandsRegistry = new Map<string, (...args: unknown[]) => unknown>();
 
 const windowApi = {
   showInputBox: jest.fn(),
+  showQuickPick: jest.fn(),
   showWarningMessage: jest.fn(),
   showInformationMessage: jest.fn(),
   createOutputChannel: jest.fn((_name: string, _options?: unknown) => ({

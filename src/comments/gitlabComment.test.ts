@@ -25,10 +25,29 @@ describe('GitLabComment', () => {
     expect(comment.contextValue).toContain('canAdmin');
   });
 
+  it('author_includes_at_username_when_available', () => {
+    const comment = GitLabComment.fromGqlNote(note, {} as any);
+    expect(comment.author.name).toBe('Alice (@alice)');
+  });
+
   it('renderBody_converts_suggestion_blocks_to_markdown_diff', () => {
     const comment = GitLabComment.fromGqlNote(note, {} as any);
     expect(comment.body).toBeInstanceOf(vscode.MarkdownString);
     expect((comment.body as vscode.MarkdownString).value).toContain('```diff');
     expect((comment.body as vscode.MarkdownString).value).toContain('open suggestion on the web');
+  });
+
+  it('renderBody_styles_mentions_and_labels_outside_code', () => {
+    const comment = GitLabComment.fromGqlNote(
+      {
+        ...note,
+        body: '@alice fixed ~bug and `@inline ~code`',
+      },
+      {} as any,
+    );
+
+    expect((comment.body as vscode.MarkdownString).value).toContain('**`@alice`**');
+    expect((comment.body as vscode.MarkdownString).value).toContain('**`~bug`**');
+    expect((comment.body as vscode.MarkdownString).value).toContain('`@inline ~code`');
   });
 });

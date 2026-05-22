@@ -105,4 +105,18 @@ describe('GitLabCommentThread', () => {
       (vsThread.comments[0] as GitLabComment).thread.submitEdit(vsThread.comments[0] as GitLabComment),
     ).rejects.toThrow('changed');
   });
+
+  it('cancelEdit_restores_reply_box_after_editing', () => {
+    const vsThread = createVsThread();
+    const thread = new GitLabCommentThread(vsThread, createDiscussion(), {} as any, mr as any);
+    const comment = vsThread.comments[0] as GitLabComment;
+
+    thread.startEdit(comment);
+    expect(vsThread.canReply).toBe(false);
+
+    thread.cancelEdit(vsThread.comments[0] as GitLabComment);
+
+    expect(vsThread.canReply).toBe(true);
+    expect((vsThread.comments[0] as GitLabComment).mode).toBe(vscode.CommentMode.Preview);
+  });
 });

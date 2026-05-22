@@ -3,13 +3,16 @@ import { ConnectionStore, configureConnection } from './auth/connectionStore';
 import { CommentControllerProvider } from './comments/commentControllerProvider';
 import { log } from './log';
 import {
+  cancelDraftComment,
   cancelEdit,
   cancelFailedComment,
   createComment,
   deleteComment,
   editComment,
   initializeDiscussionCommands,
+  insertDefectLabel,
   retryFailedComment,
+  submitDraftComment,
   submitEdit,
   toggleResolved,
 } from './comments/discussionCommands';
@@ -94,7 +97,10 @@ export function registerCommentCommands(
     vscode.commands.registerCommand('gitlabMrView.unresolveThread', toggleResolved),
     vscode.commands.registerCommand('gitlabMrView.deleteComment', deleteComment),
     vscode.commands.registerCommand('gitlabMrView.editComment', editComment),
+    vscode.commands.registerCommand('gitlabMrView.insertDefectLabel', insertDefectLabel),
     vscode.commands.registerCommand('gitlabMrView.cancelEditComment', cancelEdit),
+    vscode.commands.registerCommand('gitlabMrView.cancelDraftComment', cancelDraftComment),
+    vscode.commands.registerCommand('gitlabMrView.submitDraftComment', submitDraftComment),
     vscode.commands.registerCommand('gitlabMrView.submitEditComment', submitEdit),
     vscode.commands.registerCommand('gitlabMrView.cancelFailedComment', cancelFailedComment),
     vscode.commands.registerCommand('gitlabMrView.retryFailedComment', retryFailedComment),

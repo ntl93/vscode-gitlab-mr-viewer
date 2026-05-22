@@ -46,6 +46,17 @@ Important:
 - `markdown-it` for server-side markdown rendering for the overview webview
 - Jest with `ts-jest` for tests
 
+
+**Limitation compare with webUI**
+
+Pressing @ or ~ in the inline review box did nothing because the extension never receives those keystrokes. VS Code’s native comment API only hands the extension the final submitted text, so there was nothing to log while you were typing. I verified that against the real path in discussionCommands.ts and the VS Code comment API surface.
+
+--> Solution:
+
+No separate composer was added. The new flow stays inside the native inline comment UI.
+
+VS Code still does not let the extension write text back into the native reply box directly, so the workaround is: Insert Defect Label reads the current draft text, opens a quick picker, then turns that reply into an inline editable draft comment in the same thread with the selected token appended. The behavior is implemented in discussionCommands.ts, wired in extension.ts, and the default defect-label list is configurable through gitlabMrView.defectLabels from settings.ts and package.json.
+
 **Repository Layout**
 
 ```text
