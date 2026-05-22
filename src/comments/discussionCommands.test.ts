@@ -49,7 +49,8 @@ describe('discussionCommands', () => {
         }),
         getCachedMergeRequest: jest.fn().mockReturnValue(mr),
         createDiffNote: jest.fn().mockResolvedValue({
-          replyId: 'gid://gitlab/Discussion/1',
+          id: 'gid://gitlab/DiffDiscussion/1',
+          replyId: 'gid://gitlab/DiffDiscussion/1',
           createdAt: '2024-01-01T00:00:00Z',
           resolved: false,
           resolvable: true,

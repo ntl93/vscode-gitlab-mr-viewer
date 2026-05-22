@@ -45,6 +45,11 @@ export type MergeRequestNote = {
   body: string;
   created_at: string;
   system: boolean;
+  type?: string | null;
+  position?: {
+    new_path?: string;
+    old_path?: string;
+  } | null;
   author: {
     name: string;
     username: string;
@@ -97,6 +102,8 @@ export type OverviewTimelineEvent =
     authorName: string;
     authorAvatarUrl?: string | null;
     body: string;
+    system: boolean;
+    filePath?: string;
   }
   | {
     type: 'label';
@@ -154,6 +161,7 @@ export type TextDiffNote = {
 };
 
 export type TextDiffDiscussion = {
+  id: string;
   replyId: string;
   createdAt: string;
   resolved: boolean;

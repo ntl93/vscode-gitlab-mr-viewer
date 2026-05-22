@@ -251,7 +251,8 @@ a {
 }
 
 .comment-list,
-.timeline-list {
+.timeline-list,
+.activity-list {
   position: relative;
   display: grid;
   gap: 14px;
@@ -371,4 +372,35 @@ blockquote {
   .hero-panel {
     flex-direction: column;
   }
+}
+
+.system-note-body {
+  margin-top: 4px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.9rem;
+}
+
+.system-note-body p {
+  margin: 0 0 4px;
+}
+
+.system-note-body ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.system-note-body li {
+  margin-bottom: 2px;
+  word-break: break-all;
+}
+
+.system-note-body a {
+  color: var(--vscode-textLink-foreground);
+}
+
+.system-note-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
 }

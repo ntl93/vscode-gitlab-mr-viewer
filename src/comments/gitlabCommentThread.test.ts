@@ -3,7 +3,8 @@ import { GitLabComment } from './gitlabComment';
 import { GitLabCommentThread } from './gitlabCommentThread';
 
 const createDiscussion = () => ({
-  replyId: 'gid://gitlab/Discussion/1',
+  id: 'gid://gitlab/DiffDiscussion/1',
+  replyId: 'gid://gitlab/DiffDiscussion/1',
   createdAt: '2024-01-01T00:00:00Z',
   resolved: false,
   resolvable: true,
@@ -51,7 +52,7 @@ describe('GitLabCommentThread', () => {
 
   it('populates_vs_thread_with_comments_from_discussion', () => {
     const vsThread = createVsThread();
-    new GitLabCommentThread(vsThread, createDiscussion(), { } as any, mr as any);
+    new GitLabCommentThread(vsThread, createDiscussion(), {} as any, mr as any);
     expect(vsThread.comments[0]).toBeInstanceOf(GitLabComment);
   });
 
@@ -62,7 +63,7 @@ describe('GitLabCommentThread', () => {
 
     await thread.toggleResolved();
 
-    expect(service.setDiscussionResolved).toHaveBeenCalledWith('gid://gitlab/Discussion/1', true);
+    expect(service.setDiscussionResolved).toHaveBeenCalledWith('gid://gitlab/DiffDiscussion/1', true);
     expect(vsThread.contextValue).toBe('resolved');
   });
 

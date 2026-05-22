@@ -28,7 +28,7 @@ export class GitLabCommentThread {
   }
 
   async toggleResolved(): Promise<void> {
-    await this.service.setDiscussionResolved(this.discussion.replyId, !this.resolved);
+    await this.service.setDiscussionResolved(this.discussion.id, !this.resolved);
     this.resolved = !this.resolved;
     this.updateThreadContext();
   }

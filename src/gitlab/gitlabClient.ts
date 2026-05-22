@@ -19,6 +19,7 @@ type GraphqlResponse<T> = {
 };
 
 type DiscussionNode = {
+  id: string;
   replyId: string;
   createdAt: string;
   resolved: boolean;
@@ -100,6 +101,7 @@ const graphqlNoteFields = `
 `;
 
 const graphqlDiscussionFields = `
+  id
   replyId
   createdAt
   resolved
@@ -143,6 +145,7 @@ const mapDiscussion = (instanceUrl: string, discussion: DiscussionNode): TextDif
   }
 
   return {
+    id: discussion.id,
     replyId: discussion.replyId,
     createdAt: discussion.createdAt,
     resolved: discussion.resolved,
@@ -152,7 +155,7 @@ const mapDiscussion = (instanceUrl: string, discussion: DiscussionNode): TextDif
 };
 
 export class GitLabClient {
-  constructor(private readonly connectionStore: ConnectionStore) {}
+  constructor(private readonly connectionStore: ConnectionStore) { }
 
   private async getAuthState(): Promise<{ instanceUrl: string; token: string }> {
     const settings = getExtensionSettings();

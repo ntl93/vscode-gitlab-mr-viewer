@@ -3,7 +3,7 @@ import MarkdownIt from 'markdown-it';
 import { OverviewPayload } from '../gitlab/mergeRequestService';
 import { OverviewTimelineEvent } from '../gitlab/types';
 
-const markdown = new MarkdownIt({ html: false, linkify: true });
+const markdown = new MarkdownIt({ html: true, linkify: true });
 
 const escapeHtml = (value: string): string =>
   value
@@ -118,20 +118,12 @@ const renderLabels = (labels: string[]): string => {
   return labels.map(label => `<span class="label-chip">${escapeHtml(label)}</span>`).join('');
 };
 
-const renderDescription = (description?: string): string => {
+const renderDescription = (description?: string, baseUrl?: string): string => {
   if (!description?.trim()) {
     return '<p class="empty-state">No description provided.</p>';
   }
 
-  return renderMarkdown(description);
-};
-
-const renderTimelineIcon = (event: OverviewTimelineEvent): string => {
-  if (event.type === 'label') {
-    return '<span class="timeline-marker timeline-marker-label" aria-hidden="true">#</span>';
-  }
-
-  return renderAvatar(event.authorName, event.authorAvatarUrl, 'sm');
+  return renderMarkdown(description, baseUrl);
 };
 
 const renderLabelEventPill = (name: string, color: string): string => {
@@ -139,64 +131,96 @@ const renderLabelEventPill = (name: string, color: string): string => {
   return `<span class="event-label-pill" style="background:${escapeHtml(color)};color:${textColor}">${escapeHtml(name)}</span>`;
 };
 
-export function renderMarkdown(input: string): string {
-  return markdown.render(input || '');
+export function renderMarkdown(input: string, baseUrl?: string): string {
+  let html = markdown.render(input || '');
+  if (baseUrl) {
+    html = resolveRelativeLinks(html, baseUrl);
+  }
+  return html;
 }
 
-const renderComment = (event: Extract<OverviewTimelineEvent, { type: 'note' }>): string => `
+const resolveRelativeLinks = (html: string, baseUrl: string): string =>
+  html.replace(/(<a\s[^>]*href=")(\/?[^"http][^"]*")/gi, (match, prefix, path) => {
+    const href = path.slice(0, -1); // remove trailing "
+    try {
+      const resolved = new URL(href, baseUrl.replace(/\/?$/, '/')).toString();
+      return `${prefix}${resolved}" target="_blank"`;
+    } catch {
+      return match;
+    }
+  });
+
+const renderComment = (event: Extract<OverviewTimelineEvent, { type: 'note' }>, baseUrl?: string): string => {
+  const fileContext = event.filePath
+    ? ` commented on <code>${escapeHtml(event.filePath)}</code>`
+    : ' commented';
+
+  return `
   <article class="comment-item">
     <div class="comment-header">
       <div class="comment-author-row">
         ${renderAvatar(event.authorName, event.authorAvatarUrl, 'sm')}
         <div>
-          <strong>${escapeHtml(event.authorName)}</strong>
+          <strong>${escapeHtml(event.authorName)}</strong><span class="muted">${fileContext}</span>
           <div class="muted">${escapeHtml(formatDate(event.createdAt))}</div>
         </div>
       </div>
     </div>
-    <div class="comment-body markdown-body">${renderMarkdown(event.body)}</div>
+    <div class="comment-body markdown-body">${renderMarkdown(event.body, baseUrl)}</div>
+  </article>
+`;
+};
+
+const renderSystemNote = (event: Extract<OverviewTimelineEvent, { type: 'note' }>, baseUrl?: string): string => `
+  <article class="timeline-row">
+    <div class="timeline-rail">
+      ${renderAvatar(event.authorName, event.authorAvatarUrl, 'sm')}
+    </div>
+    <div class="timeline-row-content">
+      <div class="event-header">
+        <div class="system-note-heading">
+          <strong>${escapeHtml(event.authorName)}</strong>
+          <span class="muted">${escapeHtml(formatDate(event.createdAt))}</span>
+        </div>
+      </div>
+      <div class="system-note-body markdown-body">${renderMarkdown(event.body, baseUrl)}</div>
+    </div>
   </article>
 `;
 
-export function renderComments(events: OverviewTimelineEvent[]): string {
-  const notes = events.filter(
-    (event): event is Extract<OverviewTimelineEvent, { type: 'note' }> => event.type === 'note',
-  );
+const renderLabelEvent = (event: Extract<OverviewTimelineEvent, { type: 'label' }>): string => `
+  <article class="timeline-row">
+    <div class="timeline-rail">
+      <span class="timeline-marker timeline-marker-label" aria-hidden="true">#</span>
+    </div>
+    <div class="timeline-row-content">
+      <div class="event-header">
+        <div>
+          <strong>${escapeHtml(event.authorName)}</strong>
+          <span class="muted"> ${escapeHtml(event.action === 'add' ? 'added' : 'removed')} label</span>
+        </div>
+        <span class="muted">${escapeHtml(formatDate(event.createdAt))}</span>
+      </div>
+      <p class="system-note-row">${renderLabelEventPill(event.labelName, event.labelColor)}</p>
+    </div>
+  </article>
+`;
 
-  if (!notes.length) {
-    return '<div class="empty-panel">No comments yet.</div>';
+export function renderActivity(events: OverviewTimelineEvent[], baseUrl?: string): string {
+  if (!events.length) {
+    return '<div class="empty-panel">No activity yet.</div>';
   }
 
-  return notes.map(renderComment).join('');
-}
-
-export function renderTimeline(events: OverviewTimelineEvent[]): string {
-  const timelineEvents = events.filter(
-    (event): event is Extract<OverviewTimelineEvent, { type: 'label' }> => event.type !== 'note',
-  );
-
-  if (!timelineEvents.length) {
-    return '<div class="empty-panel">No timeline events yet.</div>';
-  }
-
-  return timelineEvents
-    .map(event => `
-      <article class="timeline-row">
-        <div class="timeline-rail">
-          ${renderTimelineIcon(event)}
-        </div>
-        <div class="timeline-row-content">
-          <div class="event-header">
-            <div>
-              <strong>${escapeHtml(event.authorName)}</strong>
-              <span class="muted"> ${escapeHtml(event.action === 'add' ? 'added' : 'removed')} a label</span>
-            </div>
-            <span class="muted">${escapeHtml(formatDate(event.createdAt))}</span>
-          </div>
-          <p class="system-note-row">${renderLabelEventPill(event.labelName, event.labelColor)}</p>
-        </div>
-      </article>
-    `)
+  return events
+    .map(event => {
+      if (event.type === 'note' && !event.system) {
+        return renderComment(event, baseUrl);
+      }
+      if (event.type === 'note' && event.system) {
+        return renderSystemNote(event, baseUrl);
+      }
+      return renderLabelEvent(event as Extract<OverviewTimelineEvent, { type: 'label' }>);
+    })
     .join('');
 }
 
@@ -206,6 +230,10 @@ export function buildMrOverviewHtml(
   payload: OverviewPayload,
 ): string {
   const cssUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'overview.css'));
+  let baseUrl: string | undefined;
+  try {
+    baseUrl = new URL(payload.mr.web_url).origin;
+  } catch { /* leave undefined */ }
 
   return `<!DOCTYPE html>
   <html lang="en">
@@ -240,23 +268,14 @@ export function buildMrOverviewHtml(
               <div class="section-heading-row">
                 <h2>Description</h2>
               </div>
-              <div class="markdown-body">${renderDescription(payload.mr.description)}</div>
+              <div class="markdown-body">${renderDescription(payload.mr.description, baseUrl)}</div>
             </section>
 
-            <section class="summary-card comments-card">
+            <section class="summary-card activity-card">
               <div class="section-heading-row">
-                <h2>Comments</h2>
+                <h2>Activity</h2>
               </div>
-              <div class="comment-list">${renderComments(payload.timeline)}</div>
-            </section>
-
-            <section class="timeline-section">
-              <div class="section-heading-row">
-                <h2>Timeline</h2>
-              </div>
-              <div class="timeline-list">
-                ${renderTimeline(payload.timeline)}
-              </div>
+              <div class="activity-list">${renderActivity(payload.timeline, baseUrl)}</div>
             </section>
           </div>
 

@@ -69,6 +69,8 @@ export class MergeRequestService {
         authorName: note.author.name,
         authorAvatarUrl: note.author.avatar_url,
         body: note.body,
+        system: note.system,
+        filePath: note.position?.new_path || note.position?.old_path || undefined,
       })),
       ...labelEvents.map(event => ({
         type: 'label' as const,

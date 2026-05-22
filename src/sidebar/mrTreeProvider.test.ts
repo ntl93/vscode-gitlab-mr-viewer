@@ -98,7 +98,8 @@ describe('MrTreeProvider', () => {
         getProjectContext: jest.fn().mockResolvedValue({ repositoryRoot: '/repo' }),
         getDiscussions: jest.fn().mockResolvedValue([
           {
-            replyId: 'gid://gitlab/Discussion/1',
+            id: 'gid://gitlab/DiffDiscussion/1',
+            replyId: 'gid://gitlab/DiffDiscussion/1',
             createdAt: '',
             resolved: false,
             resolvable: true,
