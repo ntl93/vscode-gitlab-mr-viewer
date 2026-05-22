@@ -37,6 +37,16 @@ export class MrTreeProvider implements vscode.TreeDataProvider<MrTreeNode> {
           : validation.errors.join(' ');
         return [new SetupActionItem(), new MessageItem(message)];
       }
+
+      try {
+        await this.service.getProjectContext();
+      } catch (error) {
+        const message = error instanceof Error
+          ? error.message
+          : 'Unable to resolve the GitLab project from the repository.';
+        return [new SetupActionItem(), new MessageItem(message)];
+      }
+
       return DEFAULT_QUERY_GROUPS.map(group => new MrQueryGroupItem(group));
     }
 

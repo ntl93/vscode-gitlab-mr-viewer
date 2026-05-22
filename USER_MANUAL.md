@@ -89,19 +89,19 @@ If you use a multi-root workspace:
 1. Open the `GitLab MR View` activity bar section.
 2. Click `Configure GitLab Connection`.
 3. Enter the values in this order:
-   1. GitLab instance URL
-   2. GitLab project path
-   3. optional repository root
-   4. Personal Access Token
+   1. optional GitLab instance URL
+   2. optional repository root
+   3. optional Personal Access Token
 
 Examples:
 
 - instance URL: `https://gitlab.com`
-- project path: `my-group/my-project`
 - repository root: `/home/me/work/my-project`
 
 Important notes:
 
+- the extension auto-detects `group/project` from your Git remote
+- you can set `GITLAB_HOST` and `GITLAB_TOKEN` in the environment instead of entering them in the extension
 - the token is stored in VS Code Secret Storage
 - the token is not stored in plain settings
 - if you cancel setup, the extension should leave the previous configuration unchanged
@@ -111,7 +111,6 @@ Important notes:
 The extension uses these settings:
 
 - `gitlabMrView.instanceUrl`
-- `gitlabMrView.projectPath`
 - `gitlabMrView.repositoryRoot`
 
 You can edit them through VS Code Settings if needed.

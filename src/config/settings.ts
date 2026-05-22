@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 
 export type ExtensionSettings = {
-  instanceUrl: string;
-  projectPath: string;
+  instanceUrl?: string;
   repositoryRoot?: string;
 };
 
@@ -40,8 +39,7 @@ export const DEFAULT_DEFECT_LABELS = [
 ];
 
 export type ConnectionSettingsInput = {
-  instanceUrl: string;
-  projectPath: string;
+  instanceUrl?: string;
   repositoryRoot?: string;
 };
 
@@ -52,36 +50,63 @@ export type ValidationResult = {
 
 const SECTION = 'gitlabMrView';
 
-const normalizeUrl = (value: string): string => value.trim().replace(/\/+$/, '');
+export const GITLAB_HOST_ENV_VAR = 'GITLAB_HOST';
+
+export const normalizeUrl = (value: string): string => value.trim().replace(/\/+$/, '');
+
+function validateAndNormalizeInstanceUrl(value: string, sourceLabel: string): string {
+  const normalized = normalizeUrl(value);
+
+  try {
+    const parsed = new URL(normalized);
+    if (!parsed.protocol.startsWith('http')) {
+      throw new Error(`${sourceLabel} must use HTTP or HTTPS.`);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('must use HTTP or HTTPS')) {
+      throw error;
+    }
+    throw new Error(`${sourceLabel} is invalid.`);
+  }
+
+  return normalized;
+}
 
 export function getExtensionSettings(): ExtensionSettings {
   const config = vscode.workspace.getConfiguration(SECTION);
   const repositoryRoot = config.get<string>('repositoryRoot')?.trim();
+  const instanceUrl = config.get<string>('instanceUrl')?.trim();
   return {
-    instanceUrl: normalizeUrl(config.get<string>('instanceUrl') ?? ''),
-    projectPath: (config.get<string>('projectPath') ?? '').trim(),
+    instanceUrl: instanceUrl ? normalizeUrl(instanceUrl) : undefined,
     repositoryRoot: repositoryRoot || undefined,
   };
+}
+
+export function getPreferredInstanceUrl(settings: ExtensionSettings): string | undefined {
+  const envInstanceUrl = process.env[GITLAB_HOST_ENV_VAR]?.trim();
+  if (envInstanceUrl) {
+    return validateAndNormalizeInstanceUrl(
+      envInstanceUrl,
+      `Environment variable ${GITLAB_HOST_ENV_VAR}`,
+    );
+  }
+
+  if (!settings.instanceUrl) {
+    return undefined;
+  }
+
+  return validateAndNormalizeInstanceUrl(settings.instanceUrl, 'GitLab instance URL');
 }
 
 export function validateExtensionSettings(settings: ExtensionSettings): ValidationResult {
   const errors: string[] = [];
 
-  if (!settings.instanceUrl) {
-    errors.push('Missing GitLab instance URL.');
-  } else {
+  if (settings.instanceUrl) {
     try {
-      const parsed = new URL(settings.instanceUrl);
-      if (!parsed.protocol.startsWith('http')) {
-        errors.push('GitLab instance URL must use HTTP or HTTPS.');
-      }
-    } catch {
-      errors.push('GitLab instance URL is invalid.');
+      validateAndNormalizeInstanceUrl(settings.instanceUrl, 'GitLab instance URL');
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : 'GitLab instance URL is invalid.');
     }
-  }
-
-  if (!settings.projectPath) {
-    errors.push('Missing GitLab project path.');
   }
 
   return {
@@ -99,8 +124,9 @@ export function getDefectLabels(): string[] {
 
 export async function updateExtensionSettings(input: ConnectionSettingsInput): Promise<void> {
   const normalized: ExtensionSettings = {
-    instanceUrl: normalizeUrl(input.instanceUrl),
-    projectPath: input.projectPath.trim(),
+    instanceUrl: input.instanceUrl
+      ? validateAndNormalizeInstanceUrl(input.instanceUrl, 'GitLab instance URL')
+      : undefined,
     repositoryRoot: input.repositoryRoot?.trim() || undefined,
   };
 
@@ -111,8 +137,8 @@ export async function updateExtensionSettings(input: ConnectionSettingsInput): P
 
   const config = vscode.workspace.getConfiguration(SECTION);
   await Promise.all([
-    config.update('instanceUrl', normalized.instanceUrl, vscode.ConfigurationTarget.Global),
-    config.update('projectPath', normalized.projectPath, vscode.ConfigurationTarget.Global),
+    config.update('instanceUrl', normalized.instanceUrl ?? '', vscode.ConfigurationTarget.Global),
+    config.update('projectPath', '', vscode.ConfigurationTarget.Global),
     config.update(
       'repositoryRoot',
       normalized.repositoryRoot ?? '',

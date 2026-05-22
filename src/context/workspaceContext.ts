@@ -1,6 +1,5 @@
-import * as fs from 'node:fs/promises';
-import * as vscode from 'vscode';
-import { getExtensionSettings, type ExtensionSettings } from '../config/settings';
+import { getExtensionSettings } from '../config/settings';
+import { resolveGitLabConnection } from './gitlabConnection';
 import { GitLabClient } from '../gitlab/gitlabClient';
 import { log } from '../log';
 
@@ -17,32 +16,6 @@ export class WorkspaceContext {
 
   constructor(private readonly gitlabClient: GitLabClient) { }
 
-  async resolveRepositoryRoot(settings: ExtensionSettings): Promise<string> {
-    if (settings.repositoryRoot) {
-      try {
-        const stats = await fs.stat(settings.repositoryRoot);
-        if (!stats.isDirectory()) {
-          throw new Error(`Configured repository root is not a directory: ${settings.repositoryRoot}`);
-        }
-        log.info('Using configured repository root: %s', settings.repositoryRoot);
-        return settings.repositoryRoot;
-      } catch (error) {
-        log.error('Configured repository root is invalid: %s', settings.repositoryRoot);
-        throw new Error(`Configured repository root does not exist: ${settings.repositoryRoot}`);
-      }
-    }
-
-    const folders = vscode.workspace.workspaceFolders ?? [];
-    if (folders.length === 1) {
-      log.info('Using workspace folder as repository root: %s', folders[0].uri.fsPath);
-      return folders[0].uri.fsPath;
-    }
-    if (folders.length === 0) {
-      throw new Error('Open a workspace folder or configure gitlabMrView.repositoryRoot.');
-    }
-    throw new Error('Multiple workspace folders detected. Configure gitlabMrView.repositoryRoot.');
-  }
-
   async resolveProjectContext(): Promise<ProjectContext> {
     if (this.cachedProjectContext) {
       log.info('Using cached project context for projectPath=%s', this.cachedProjectContext.projectPath);
@@ -50,17 +23,21 @@ export class WorkspaceContext {
     }
 
     const settings = getExtensionSettings();
-    log.info('Resolving project context for instanceUrl=%s, projectPath=%s', settings.instanceUrl, settings.projectPath);
-    const repositoryRoot = await this.resolveRepositoryRoot(settings);
+    const configuredInstanceUrl = settings.instanceUrl ?? process.env.GITLAB_HOST ?? '<auto>';
+    log.info('Resolving project context for configured instanceUrl=%s', configuredInstanceUrl);
+    const resolvedConnection = await resolveGitLabConnection(settings);
     const [project, currentUser] = await Promise.all([
-      this.gitlabClient.getProjectByPath(settings.projectPath),
-      this.gitlabClient.getCurrentUser(),
+      this.gitlabClient.getProjectByPath(
+        resolvedConnection.projectPath,
+        resolvedConnection.instanceUrl,
+      ),
+      this.gitlabClient.getCurrentUser(resolvedConnection.instanceUrl),
     ]);
 
     this.cachedProjectContext = {
-      repositoryRoot,
-      instanceUrl: settings.instanceUrl,
-      projectPath: settings.projectPath,
+      repositoryRoot: resolvedConnection.repositoryRoot,
+      instanceUrl: resolvedConnection.instanceUrl,
+      projectPath: resolvedConnection.projectPath,
       projectId: project.id,
       currentUsername: currentUser.username,
     };
@@ -69,7 +46,7 @@ export class WorkspaceContext {
       'Resolved project context: projectId=%d, currentUsername=%s, repositoryRoot=%s',
       project.id,
       currentUser.username,
-      repositoryRoot,
+      resolvedConnection.repositoryRoot,
     );
 
     return this.cachedProjectContext;

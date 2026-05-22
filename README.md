@@ -11,8 +11,8 @@ For end-user installation and usage instructions, see `USER_MANUAL.md`.
 It intentionally supports a smaller surface area than the official GitLab Workflow extension:
 
 - one configured local repository
-- one configured GitLab project
-- one Personal Access Token stored in VS Code Secret Storage
+- one GitLab project resolved from the active repository remote
+- one Personal Access Token stored in VS Code Secret Storage or provided by `GITLAB_TOKEN`
 - fixed merge request query groups
 - merge request overview panel
 - changed-file diffs through a custom review URI scheme
@@ -221,23 +221,35 @@ Responsibilities:
 
 - read and validate extension settings
 - normalize `instanceUrl`
-- persist the PAT in `context.secrets`
+- persist the PAT in `context.secrets` when one is configured manually
 - resolve the single active repository root
-- resolve and cache the target GitLab project and current username
+- resolve the target GitLab project from git remotes and cache the current username
 
 Current configuration keys:
 
 - `gitlabMrView.instanceUrl`
-- `gitlabMrView.projectPath`
 - `gitlabMrView.repositoryRoot`
 
 Current secret key:
 
 - `gitlabMrView.personalAccessToken`
 
+Supported environment variables:
+
+- `GITLAB_HOST`
+- `GITLAB_TOKEN`
+
+Resolution order:
+
+- instance URL priority: explicit per-call override, then `GITLAB_HOST`, then `gitlabMrView.instanceUrl`, then the GitLab host inferred from the selected git remote
+- token priority: `GITLAB_TOKEN`, then `gitlabMrView.personalAccessToken`
+- repository root priority: `gitlabMrView.repositoryRoot`, then the single open workspace folder
+- project path is not configured directly; it is always resolved from the selected git remote after the repository root is chosen
+
 Design notes:
 
 - the PAT is never written into normal settings
+- `projectPath` is auto-detected from the repository remote instead of being configured manually
 - `repositoryRoot` is optional only when exactly one workspace folder is open
 - multiple workspace folders require explicit `repositoryRoot`
 
@@ -556,10 +568,15 @@ Recommended options:
 
 The setup command prompts in this order:
 
-1. instance URL
-2. project path
-3. optional repository root
-4. PAT
+1. optional instance URL
+2. optional repository root
+3. optional PAT
+
+Prompt behavior:
+
+- leaving the instance URL empty falls back to `GITLAB_HOST`, then `gitlabMrView.instanceUrl`, then the repository remote
+- leaving the PAT empty keeps the stored PAT or falls back to `GITLAB_TOKEN`
+- project path is no longer prompted; it is resolved from the repository remote
 
 If the user cancels during setup, nothing should be partially persisted.
 
@@ -649,13 +666,11 @@ Comment commands are intentionally hidden from the command palette and are meant
 **Extension Settings**
 
 - `gitlabMrView.instanceUrl`
-  - GitLab base URL, for example `https://gitlab.com`
-
-- `gitlabMrView.projectPath`
-  - GitLab namespace path, for example `group/project`
+  - optional GitLab base URL override, for example `https://gitlab.com`
+  - leave empty to use `GITLAB_HOST` or infer the host from the repository remote
 
 - `gitlabMrView.repositoryRoot`
-  - optional absolute path to the local repository root
+  - optional absolute path to the local repository root used for git remote detection
 
 **Current Limitations**
 
@@ -668,7 +683,7 @@ Comment commands are intentionally hidden from the command palette and are meant
 **Troubleshooting For Developers**
 
 - Sidebar only shows setup items:
-  - check the three settings and PAT secret
+  - check `gitlabMrView.repositoryRoot`, the repository Git remote, and the PAT secret or `GITLAB_TOKEN`
 
 - Error about multiple workspace folders:
   - set `gitlabMrView.repositoryRoot`

@@ -1,3 +1,11 @@
+const execFileMock = jest.fn();
+
+jest.mock('node:child_process', () => ({
+    execFile: (...args: unknown[]) => execFileMock(...args),
+}));
+
+import * as vscode from 'vscode';
+import { ConnectionStore } from '../auth/connectionStore';
 import { __reset, __setConfiguration } from '../../test/support/vscode';
 import { GitLabClient } from './gitlabClient';
 
@@ -16,10 +24,47 @@ const createResponse = (payload: unknown): MockResponse => ({
 describe('GitLabClient', () => {
     beforeEach(() => {
         __reset();
+        execFileMock.mockReset();
+        delete process.env.GITLAB_HOST;
+        delete process.env.GITLAB_TOKEN;
         __setConfiguration({
             'gitlabMrView.instanceUrl': 'https://gitlab.example.com',
-            'gitlabMrView.projectPath': 'group/project',
         });
+    });
+
+    it('uses GITLAB_HOST and GITLAB_TOKEN when manual project settings are not configured', async () => {
+        process.env.GITLAB_HOST = 'http://gitlab.example.com';
+        process.env.GITLAB_TOKEN = 'env-token';
+        (vscode as any).workspace.workspaceFolders = [{ uri: vscode.Uri.file('/repo') }];
+        execFileMock.mockImplementation(
+            (_command: unknown, _args: unknown, _options: unknown, callback: (...callbackArgs: unknown[]) => void) => {
+                callback(
+                    null,
+                    [
+                        'origin\tgit@gitlab.example.com:group/project.git (fetch)',
+                        'origin\tgit@gitlab.example.com:group/project.git (push)',
+                    ].join('\n'),
+                    '',
+                );
+            },
+        );
+        global.fetch = jest.fn().mockResolvedValue(createResponse({ id: 1, username: 'alice' })) as unknown as typeof fetch;
+
+        const client = new GitLabClient(
+            new ConnectionStore({
+                secrets: { get: jest.fn().mockResolvedValue(undefined), store: jest.fn() },
+            } as any),
+        );
+
+        const user = await client.getCurrentUser();
+
+        expect(user.username).toBe('alice');
+        expect(global.fetch).toHaveBeenCalledWith(
+            'http://gitlab.example.com/api/v4/user',
+            expect.objectContaining({
+                headers: expect.objectContaining({ 'PRIVATE-TOKEN': 'env-token' }),
+            }),
+        );
     });
 
     it('retries createNote without mergeRequestDiffHeadSha when the server rejects it', async () => {

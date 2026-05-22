@@ -1,5 +1,6 @@
 import { ConnectionStore } from '../auth/connectionStore';
-import { getExtensionSettings } from '../config/settings';
+import { getExtensionSettings, getPreferredInstanceUrl } from '../config/settings';
+import { resolveGitLabConnection } from '../context/gitlabConnection';
 import { log } from '../log';
 import {
   DiffPositionInput,
@@ -199,16 +200,16 @@ const isUnsupportedMergeRequestDiffHeadShaError = (error: unknown): boolean => {
 export class GitLabClient {
   constructor(private readonly connectionStore: ConnectionStore) { }
 
-  private async getAuthState(): Promise<{ instanceUrl: string; token: string }> {
+  private async getAuthState(instanceUrlOverride?: string): Promise<{ instanceUrl: string; token: string }> {
     const settings = getExtensionSettings();
     const token = await this.connectionStore.getToken();
-    if (!settings.instanceUrl) {
-      throw new Error('GitLab instance URL is not configured.');
-    }
+    const instanceUrl = instanceUrlOverride
+      ?? getPreferredInstanceUrl(settings)
+      ?? (await resolveGitLabConnection(settings)).instanceUrl;
     if (!token) {
-      throw new Error('GitLab Personal Access Token is not configured.');
+      throw new Error('GitLab Personal Access Token is not configured. Set GITLAB_TOKEN or run Configure Connection.');
     }
-    return { instanceUrl: settings.instanceUrl, token };
+    return { instanceUrl, token };
   }
 
   private async handleResponse(response: Response, path: string): Promise<Response> {
@@ -222,15 +223,15 @@ export class GitLabClient {
     throw new Error(msg);
   }
 
-  private async buildRestUrl(path: string): Promise<string> {
-    const { instanceUrl } = await this.getAuthState();
+  private async buildRestUrl(path: string, instanceUrlOverride?: string): Promise<string> {
+    const { instanceUrl } = await this.getAuthState(instanceUrlOverride);
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
     return new URL(`./api/v4${normalizedPath}`, ensureTrailingSlash(instanceUrl)).toString();
   }
 
-  async requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const { token } = await this.getAuthState();
-    const url = await this.buildRestUrl(path);
+  async requestJson<T>(path: string, init: RequestInit = {}, instanceUrlOverride?: string): Promise<T> {
+    const { token } = await this.getAuthState(instanceUrlOverride);
+    const url = await this.buildRestUrl(path, instanceUrlOverride);
     log.info('REST request: %s %s', init.method || 'GET', url);
     const response = await fetch(url, {
       ...init,
@@ -245,9 +246,9 @@ export class GitLabClient {
     return (await response.json()) as T;
   }
 
-  async requestText(path: string, init: RequestInit = {}): Promise<string> {
-    const { token } = await this.getAuthState();
-    const url = await this.buildRestUrl(path);
+  async requestText(path: string, init: RequestInit = {}, instanceUrlOverride?: string): Promise<string> {
+    const { token } = await this.getAuthState(instanceUrlOverride);
+    const url = await this.buildRestUrl(path, instanceUrlOverride);
     const response = await fetch(url, {
       ...init,
       headers: {
@@ -286,12 +287,16 @@ export class GitLabClient {
     return payload.data;
   }
 
-  getCurrentUser(): Promise<GitLabUser> {
-    return this.requestJson<GitLabUser>('/user');
+  getCurrentUser(instanceUrlOverride?: string): Promise<GitLabUser> {
+    return this.requestJson<GitLabUser>('/user', {}, instanceUrlOverride);
   }
 
-  getProjectByPath(projectPath: string): Promise<GitLabProject> {
-    return this.requestJson<GitLabProject>(`/projects/${encodeURIComponent(projectPath)}`);
+  getProjectByPath(projectPath: string, instanceUrlOverride?: string): Promise<GitLabProject> {
+    return this.requestJson<GitLabProject>(
+      `/projects/${encodeURIComponent(projectPath)}`,
+      {},
+      instanceUrlOverride,
+    );
   }
 
   listMergeRequests(projectId: number, query: Record<string, string>): Promise<MergeRequestSummary[]> {

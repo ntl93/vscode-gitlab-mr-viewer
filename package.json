@@ -271,17 +271,12 @@
         "gitlabMrView.instanceUrl": {
           "type": "string",
           "default": "",
-          "description": "GitLab instance URL."
-        },
-        "gitlabMrView.projectPath": {
-          "type": "string",
-          "default": "",
-          "description": "GitLab namespace/project path."
+          "description": "Optional GitLab instance URL override. Leave empty to use GITLAB_HOST or infer the host from the repository remote."
         },
         "gitlabMrView.repositoryRoot": {
           "type": "string",
           "default": "",
-          "description": "Optional local repository root."
+          "description": "Optional local repository root used to discover the GitLab project from git remotes."
         },
         "gitlabMrView.defectLabels": {
           "type": "array",

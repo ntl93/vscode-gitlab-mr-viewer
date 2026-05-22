@@ -19,19 +19,26 @@ describe('MrTreeProvider', () => {
   });
 
   it('returns_fixed_query_groups_when_connection_is_valid', async () => {
-    (vscode as any).__setConfiguration({
-      'gitlabMrView.instanceUrl': 'https://gitlab.example.com',
-      'gitlabMrView.projectPath': 'group/project',
-    });
     const provider = new MrTreeProvider(
       { hasConnection: jest.fn().mockResolvedValue(true) } as any,
-      {} as any,
+      { getProjectContext: jest.fn().mockResolvedValue({ projectPath: 'group/project' }) } as any,
       { disposeAll: jest.fn() } as any,
     );
 
     const items = await provider.getChildren();
     expect(items).toHaveLength(4);
     expect(items[0]).toBeInstanceOf(MrQueryGroupItem);
+  });
+
+  it('shows_setup_item_when_project_auto_detection_fails', async () => {
+    const provider = new MrTreeProvider(
+      { hasConnection: jest.fn().mockResolvedValue(true) } as any,
+      { getProjectContext: jest.fn().mockRejectedValue(new Error('No git remotes were found.')) } as any,
+      { disposeAll: jest.fn() } as any,
+    );
+
+    const items = await provider.getChildren();
+    expect(items[0]).toBeInstanceOf(SetupActionItem);
   });
 
   it('returns_overview_then_changed_files_for_merge_request_item', async () => {

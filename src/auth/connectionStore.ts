@@ -8,11 +8,17 @@ import {
 import { log } from '../log';
 
 const TOKEN_SECRET_KEY = 'gitlabMrView.personalAccessToken';
+const GITLAB_TOKEN_ENV_VAR = 'GITLAB_TOKEN';
 
 export class ConnectionStore {
   constructor(private readonly context: vscode.ExtensionContext) { }
 
   async getToken(): Promise<string | undefined> {
+    const envToken = process.env[GITLAB_TOKEN_ENV_VAR]?.trim();
+    if (envToken) {
+      return envToken;
+    }
+
     return this.context.secrets.get(TOKEN_SECRET_KEY);
   }
 
@@ -28,29 +34,15 @@ export class ConnectionStore {
   }
 }
 
-async function promptValue(options: vscode.InputBoxOptions): Promise<string | undefined> {
-  const result = await vscode.window.showInputBox({ ignoreFocusOut: true, ...options });
-  const trimmed = result?.trim();
-  return trimmed ? trimmed : undefined;
-}
-
 export async function configureConnection(context: vscode.ExtensionContext): Promise<void> {
   log.info('Starting GitLab connection configuration');
-  const instanceUrl = await promptValue({
-    prompt: 'GitLab instance URL',
-    placeHolder: 'https://gitlab.com',
+  const instanceUrlInput = await vscode.window.showInputBox({
+    prompt: 'Optional GitLab instance URL',
+    placeHolder: 'Leave empty to use GITLAB_HOST or infer from the git remote',
+    ignoreFocusOut: true,
   });
-  if (!instanceUrl) {
-    log.info('Connection configuration cancelled before instance URL input');
-    return;
-  }
-
-  const projectPath = await promptValue({
-    prompt: 'GitLab project path',
-    placeHolder: 'group/project',
-  });
-  if (!projectPath) {
-    log.info('Connection configuration cancelled before project path input');
+  if (instanceUrlInput === undefined) {
+    log.info('Connection configuration cancelled before optional instance URL input');
     return;
   }
 
@@ -64,28 +56,31 @@ export async function configureConnection(context: vscode.ExtensionContext): Pro
     return;
   }
 
-  const token = await promptValue({
-    prompt: 'GitLab Personal Access Token',
+  const tokenInput = await vscode.window.showInputBox({
+    prompt: 'Optional GitLab Personal Access Token',
+    placeHolder: 'Leave empty to keep the saved token or use GITLAB_TOKEN',
     password: true,
     ignoreFocusOut: true,
   });
-  if (!token) {
-    log.info('Connection configuration cancelled before token input');
+  if (tokenInput === undefined) {
+    log.info('Connection configuration cancelled before optional token input');
     return;
   }
 
   const input: ConnectionSettingsInput = {
-    instanceUrl,
-    projectPath,
+    instanceUrl: instanceUrlInput.trim() || undefined,
     repositoryRoot: repositoryRootInput.trim() || undefined,
   };
 
   await updateExtensionSettings(input);
-  await new ConnectionStore(context).setToken(token);
+  const token = tokenInput.trim();
+  if (token) {
+    await new ConnectionStore(context).setToken(token);
+  }
   log.info(
-    'Connection configuration saved: instanceUrl=%s, projectPath=%s, repositoryRoot=%s',
-    input.instanceUrl,
-    input.projectPath,
+    'Connection configuration saved: instanceUrl=%s, repositoryRoot=%s, tokenSource=%s',
+    input.instanceUrl ?? '<auto>',
     input.repositoryRoot ?? '<workspace>',
+    token ? 'secret-storage' : process.env[GITLAB_TOKEN_ENV_VAR] ? GITLAB_TOKEN_ENV_VAR : 'unchanged',
   );
 }
