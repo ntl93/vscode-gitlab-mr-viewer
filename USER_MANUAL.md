@@ -208,6 +208,11 @@ The extension checks whether the server copy changed since you last saw it. If i
 
 These actions appear only when GitLab reports that the thread is resolvable and your user has permission.
 
+Compatibility note for GitLab `13.9.5-ee`:
+
+- if you resolve the last unresolved diff discussion in a merge request, the GitLab web UI may add the system note `resolved all threads`
+- this wording is produced by GitLab for that merge request state change even when the extension resolves only one thread
+
 **Retry A Failed Comment**
 
 If creating a new discussion fails, the extension keeps the draft in the thread area.

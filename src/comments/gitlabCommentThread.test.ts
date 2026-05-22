@@ -3,7 +3,7 @@ import { GitLabComment } from './gitlabComment';
 import { GitLabCommentThread } from './gitlabCommentThread';
 
 const createDiscussion = () => ({
-  id: 'gid://gitlab/DiffDiscussion/1',
+  id: 'gid://gitlab/Discussion/1',
   replyId: 'gid://gitlab/DiffDiscussion/1',
   createdAt: '2024-01-01T00:00:00Z',
   resolved: false,

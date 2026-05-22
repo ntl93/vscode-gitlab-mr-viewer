@@ -29,7 +29,13 @@ export class GitLabCommentThread {
   }
 
   async toggleResolved(): Promise<void> {
-    await this.service.setDiscussionResolved(this.discussion.id, !this.resolved);
+    if (!this.resolved) {
+      log.info(
+        'Resolving discussion replyId=%s. On GitLab 13.9.x, the web UI may show "resolved all threads" when this closes the last unresolved discussion in the merge request.',
+        this.discussion.replyId,
+      );
+    }
+    await this.service.setDiscussionResolved(this.discussion.replyId, !this.resolved);
     this.resolved = !this.resolved;
     this.updateThreadContext();
   }
